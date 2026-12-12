@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MetaClean API — Inspect &amp; Strip Photo and Video Metadata</title>
+<meta name="description" content="MetaClean API reads hidden EXIF, IPTC, XMP and C2PA metadata in photos and videos, flags AI-related fields, and returns a cleaned copy. HEIC support, async video jobs, encrypted temp files deleted after processing.">
+<style>
+  :root{--navy:#0A0F1C;--navy2:#0D162A;--card:#111C33;--line:#1E2C4A;--orange:#F05138;--blue:#4CC2FF;--text:#EDF2FA;--muted:#9FB0C9}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(160deg,var(--navy) 0%,var(--navy2) 60%,#0B1428 100%);color:var(--text);line-height:1.65;min-height:100vh}
+  .wrap{max-width:1020px;margin:0 auto;padding:0 22px}
+  header{padding:28px 0 8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  .brand{font-weight:800;font-size:1.35rem}
+  .brand .code{background:linear-gradient(90deg,var(--orange),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+  nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:.95rem}
+  nav a:hover{color:var(--blue)}
+  .hero{padding:56px 0 34px;text-align:center}
+  .hero h1{font-size:2.6rem;line-height:1.2;font-weight:800;max-width:840px;margin:0 auto 16px}
+  .hero h1 .hl{background:linear-gradient(90deg,var(--orange),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);max-width:680px;margin:0 auto;font-size:1.1rem}
+  .badge{display:inline-block;border:1px solid var(--line);background:rgba(76,194,255,.08);color:var(--blue);padding:5px 14px;border-radius:999px;font-size:.85rem;font-weight:600;margin-bottom:20px}
+  .cta-row{margin-top:26px}
+  .btn{display:inline-block;text-align:center;text-decoration:none;font-weight:700;border-radius:12px;padding:14px 24px;font-size:1rem;margin:0 6px 10px;transition:transform .15s ease,opacity .15s ease}
+  .btn:hover{transform:translateY(-1px);opacity:.94}
+  .btn-orange{background:linear-gradient(90deg,var(--orange),#FF7A4D);color:#fff}
+  .btn-ghost{border:1px solid var(--line);color:var(--text)}
+  section{padding:44px 0 8px}
+  section h2{font-size:1.8rem;margin-bottom:14px}
+  section h2 .hl{color:var(--blue)}
+  section .lead{color:var(--muted);max-width:760px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+  @media(max-width:760px){.grid3,.grid2{grid-template-columns:1fr}.hero h1{font-size:2rem}}
+  .mini{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .mini h3{font-size:1.05rem;margin-bottom:8px}
+  .mini p{color:var(--muted);font-size:.96rem}
+  pre{background:#0B1428;border:1px solid var(--line);border-radius:14px;padding:20px;overflow-x:auto;font-size:.88rem;line-height:1.6;color:#D7E1F2;margin-top:14px}
+  pre .k{color:var(--blue)} pre .s{color:#FFB59E} pre .c{color:var(--muted)}
+  .code-label{font-size:.8rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--blue);margin-top:20px}
+  .plans{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:18px}
+  @media(max-width:900px){.plans{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.plans{grid-template-columns:1fr}}
+  .plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 22px;display:flex;flex-direction:column}
+  .plan.featured{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange),0 18px 44px rgba(240,81,56,.14)}
+  .tag{font-size:.78rem;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
+  .plan.featured .tag{color:var(--orange)}
+  .price{font-size:2.1rem;font-weight:800}
+  .price small{font-size:.9rem;color:var(--muted);font-weight:500}
+  .plan ul{list-style:none;margin:16px 0 22px;flex:1}
+  .plan li{padding:6px 0 6px 26px;position:relative;color:#D7E1F2;font-size:.96rem}
+  .plan li::before{content:"✓";position:absolute;left:0;color:var(--blue);font-weight:800}
+  .plan.featured li::before{color:var(--orange)}
+  .note{font-size:.88rem;color:var(--muted);margin-top:14px}
+  .faq{margin-top:16px}
+  .faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:10px}
+  .faq summary{cursor:pointer;font-weight:700}
+  .faq p{color:var(--muted);margin-top:8px}
+  .cta{text-align:center;padding:52px 0 30px}
+  .cta h2{font-size:2rem;margin-bottom:12px}
+  .cta p{color:var(--muted);max-width:620px;margin:0 auto 24px}
+  footer{border-top:1px solid var(--line);margin-top:36px;padding:26px 0 40px;text-align:center;color:var(--muted);font-size:.95rem}
+  footer a{color:var(--muted);text-decoration:none;margin:0 10px}
+  footer a:hover{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><span class="code">&lt;/&gt;</span> iSwiftCode</div>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="badge">MetaClean API · by Omid Zaheri, Senior iOS Lead</div>
+    <h1>Your photo says where you were.<br><span class="hl">MetaClean makes it stop talking.</span></h1>
+    <p>One API to inspect the hidden metadata inside photos and videos — EXIF, GPS,
+       IPTC, XMP, C2PA and AI-provenance tags — and get back a cleaned copy with those tags stripped.</p>
+    <div class="cta-row">
+      <a class="btn btn-orange" href="mailto:omidzaheriidev@gmail.com?subject=MetaClean%20API%20key">Get your API key</a>
+      <a class="btn btn-ghost" href="#pricing">See pricing</a>
+    </div>
+  </div>
+
+  <section id="problem">
+    <h2>The problem: <span class="hl">files carry more than pixels</span></h2>
+    <p class="lead">A photo from a phone can embed exact GPS coordinates, timestamps, device model and editing history.
+       AI-generated media carries provenance tags that announce how it was made. If your app, CMS or pipeline
+       publishes user media as-is, you are publishing all of that too.</p>
+    <div class="grid3">
+      <div class="mini"><h3>GPS &amp; EXIF leaks</h3><p>Location, time and camera details ride along in every upload unless something removes them.</p></div>
+      <div class="mini"><h3>AI &amp; C2PA tags</h3><p>Content Credentials and XMP fields flag AI-generated or AI-edited media inside the file itself.</p></div>
+      <div class="mini"><h3>Video metadata tracks</h3><p>Videos hide their own metadata tracks — creation data, device info and more — that image tools never touch.</p></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>How it works: <span class="hl">inspect, then clean</span></h2>
+    <p class="lead">Upload a file. <strong>/v1/inspect</strong> returns a JSON report of everything embedded, with
+       AI-related fields flagged. <strong>/v1/clean</strong> returns the cleaned image directly, or a job ID for
+       video that you poll and download when ready.</p>
+
+    <div class="code-label">Inspect a photo</div>
+    <pre><span class="c"># What is hiding inside this file?</span>
+curl -X POST https://api.example.com/v1/inspect \
+  -H <span class="s">"X-API-Key: YOUR_KEY"</span> \
+  -F <span class="s">"file=@photo.heic"</span></pre>
+
+    <div class="code-label">Response</div>
+    <pre>{
+  <span class="k">"format"</span>: <span class="s">"HEIC"</span>,
+  <span class="k">"exif"</span>: { <span class="k">"gps"</span>: [<span class="s">"latitude, longitude"</span>], <span class="k">"device"</span>: <span class="s">"iPhone"</span> },
+  <span class="k">"xmp"</span>: { <span class="k">"creator_tool"</span>: <span class="s">"…"</span> },
+  <span class="k">"ai_flags"</span>: [<span class="s">"c2pa_manifest_present"</span>, <span class="s">"ai_generated_tag"</span>],
+  <span class="k">"cleanable"</span>: <span class="k">true</span>
+}</pre>
+
+    <div class="code-label">Clean it</div>
+    <pre><span class="c"># Images: cleaned file comes straight back. Videos: async job.</span>
+curl -X POST https://api.example.com/v1/clean \
+  -H <span class="s">"X-API-Key: YOUR_KEY"</span> \
+  -F <span class="s">"file=@photo.heic"</span> \
+  -o photo-clean.jpg</pre>
+  </section>
+
+  <section id="features">
+    <h2>Built for <span class="hl">real pipelines</span></h2>
+    <div class="grid3">
+      <div class="mini"><h3>Photos &amp; videos</h3><p>Images cleaned synchronously; videos processed as async jobs with status and download endpoints.</p></div>
+      <div class="mini"><h3>HEIC native</h3><p>iPhone HEIC photos are read and re-encoded to clean JPEG — no client-side conversion needed.</p></div>
+      <div class="mini"><h3>AI-field flagging</h3><p>Inspect reports call out C2PA manifests and AI-provenance fields separately from ordinary EXIF.</p></div>
+      <div class="mini"><h3>Private by design</h3><p>Temp files are encrypted at rest (AES-256-GCM) and wiped after processing. Your media is not stored or shared.</p></div>
+      <div class="mini"><h3>Honest limits</h3><p>MetaClean removes tags inside the file. Platforms can still apply their own AI detection labels — no tool can promise otherwise.</p></div>
+      <div class="mini"><h3>Simple REST</h3><p>Multipart upload in, JSON or file out. Works from any backend, script, CMS or automation flow.</p></div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <h2>Pricing</h2>
+    <p class="lead">Start free, upgrade when your pipeline grows. Paid plans are billed monthly and settled in USDT;
+       email us and your API key is issued right after payment.</p>
+    <div class="plans">
+      <div class="plan">
+        <div class="tag">Basic</div>
+        <div class="price">$0 <small>/ month</small></div>
+        <ul>
+          <li>50 requests / month</li>
+          <li>Inspect endpoint</li>
+          <li>Small images</li>
+          <li>Perfect for testing</li>
+        </ul>
+        <a class="btn btn-ghost" href="mailto:omidzaheriidev@gmail.com?subject=MetaClean%20API%20Basic%20key">Start free</a>
+      </div>
+      <div class="plan featured">
+        <div class="tag">Pro · most popular</div>
+        <div class="price">$9 <small>/ month</small></div>
+        <ul>
+          <li>1,000 requests / month</li>
+          <li>Inspect + clean</li>
+          <li>HEIC support</li>
+          <li>AI-field flagging</li>
+        </ul>
+        <a class="btn btn-orange" href="mailto:omidzaheriidev@gmail.com?subject=MetaClean%20API%20Pro">Get Pro</a>
+      </div>
+      <div class="plan">
+        <div class="tag">Ultra</div>
+        <div class="price">$29 <small>/ month</small></div>
+        <ul>
+          <li>5,000 requests / month</li>
+          <li>Everything in Pro</li>
+          <li>Video cleaning jobs</li>
+          <li>Larger uploads</li>
+        </ul>
+        <a class="btn btn-ghost" href="mailto:omidzaheriidev@gmail.com?subject=MetaClean%20API%20Ultra">Get Ultra</a>
+      </div>
+      <div class="plan">
+        <div class="tag">Mega</div>
+        <div class="price">$79 <small>/ month</small></div>
+        <ul>
+          <li>20,000 requests / month</li>
+          <li>Everything in Ultra</li>
+          <li>Highest upload limits</li>
+          <li>Priority support</li>
+        </ul>
+        <a class="btn btn-ghost" href="mailto:omidzaheriidev@gmail.com?subject=MetaClean%20API%20Mega">Get Mega</a>
+      </div>
+    </div>
+    <p class="note">Payment in USDT (crypto). Email <a href="mailto:omidzaheriidev@gmail.com" style="color:var(--blue)">omidzaheriidev@gmail.com</a> with your plan and your API key is issued after payment.</p>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <div class="faq">
+      <details><summary>What exactly gets removed?</summary>
+        <p>Embedded file tags: EXIF (including GPS), IPTC, XMP and C2PA-style provenance data in images, and metadata tracks in videos. Images are re-encoded; videos are remuxed/re-encoded to MP4.</p></details>
+      <details><summary>Will platforms still label my content as AI?</summary>
+        <p>Possibly. MetaClean removes tags inside the file; platforms can still run their own AI detection and label content themselves. Anyone promising more than that is overselling.</p></details>
+      <details><summary>What happens to my uploaded files?</summary>
+        <p>They are processed in encrypted temp storage and wiped after processing. Files are not kept, sold or shared.</p></details>
+      <details><summary>How do I pay and get a key?</summary>
+        <p>Email omidzaheriidev@gmail.com with the plan you want. You will receive USDT payment details, and your API key is issued right after payment. The Basic plan is free — just ask for a key.</p></details>
+      <details><summary>Which formats are supported?</summary>
+        <p>Common image formats including HEIC (returned as clean JPEG), and video files processed asynchronously to cleaned MP4.</p></details>
+    </div>
+  </section>
+
+  <div class="cta">
+    <h2>Ship media without the baggage.</h2>
+    <p>Start with 50 free requests a month. When your pipeline is ready, Pro is $9.</p>
+    <a class="btn btn-orange" href="mailto:omidzaheriidev@gmail.com?subject=MetaClean%20API%20key">Get your API key</a>
+  </div>
+
+  <footer>
+    <div style="margin-bottom:12px">
+      <a href="https://www.instagram.com/iswiftcode">Instagram</a>
+      <a href="https://www.linkedin.com/in/omidzaheri/">LinkedIn</a>
+      <a href="https://x.com/zaheri_omid">X</a>
+      <a href="https://www.youtube.com/@iswiftcode">YouTube</a>
+      <a href="https://github.com/omidzaheri">GitHub</a>
+      <a href="https://omidzaheri.ir/">omidzaheri.ir</a>
+    </div>
+    MetaClean API by Omid Zaheri · iSwiftCode
+  </footer>
+
+</div>
+</body>
+</html>
